@@ -1,0 +1,32 @@
+services:
+
+  # ─────────────────────────────────────────
+  # 연구자 1: 모델 학습 컨테이너
+  # - train.py 실행 → model.pkl 생성
+  # - 생성된 model.pkl을 shared 볼륨에 저장
+  # ─────────────────────────────────────────
+  trainer:
+    image: emseekim/student-score-trainer:1.0
+    container_name: trainer
+    volumes:
+      - ./shared:/shared
+
+
+  # ─────────────────────────────────────────
+  # 연구자 2: Jupyter Notebook 컨테이너
+  # - shared 볼륨에서 model.pkl, test.csv 읽기
+  # - inference.ipynb 실행 → result.csv 저장
+  # ─────────────────────────────────────────
+  jupyter:
+    image: python:3.11-slim
+    container_name: jupyter
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./shared:/home/jovyan/work/shared
+      - ./notebooks:/home/jovyan/work
+    working_dir: /home/jovyan/work
+    command: >
+      sh -c "pip install --no-cache-dir pandas==2.3.3 numpy==2.4.2 scikit-learn==1.8.0 jupyterlab==4.0.0 && jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token='' --NotebookApp.password=''"
+    depends_on:
+      - trainer
